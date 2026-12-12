@@ -13,8 +13,8 @@ queue = queue[["clip_id", "priority", "auto_flags", "reference_transcript",
 # Four empty columns for the human reviewer to fill in
 queue["human_reviewer"] = ""      # e.g. "operator (listening only)" or "native reader"
 queue["human_status"] = ""        # Pass / Review / Reject
-queue["human_error_type"] = ""    # see allowed values below
-queue["human_notes"] = ""
+queue["human_error_type"] = ""    # Substitution, Deletion, Insertion, Code-switching, Audio quality, Speaker attribution, Metadata, Formatting (numerals)
+queue["human_notes"] = ""         # free-text observations (e.g. "needs native reader")
 
 queue.to_csv("data/review_queue.csv", index=False, encoding="utf-8-sig")
 print(queue["priority"].value_counts())

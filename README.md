@@ -4,8 +4,9 @@ A small work sample for a Data Product Operations role. It takes raw Nepali audi
 
 The goal is to show operational thinking: how to turn an ambiguous data-quality problem into a repeatable workflow. It is a prototype on 25 clips, not a production system. Results are in [`findings.md`](findings.md).
 
-## Why Nepali speech data
-I speak Nepali at home, though I do not read or write the script. After noticing that David AI's multilingual speech datasets and benchmarks cover several South Asian languages (such as Hindi, Bengali, Marathi, Tamil, and Telugu) but do not currently include Nepali, I wanted to explore what public Nepali speech data exists and build a small quality evaluation pipeline for it. Working in my native language mirrors a realistic data-operations constraint: because I understand spoken Nepali conversationally but cannot read the script, the workflow separates audio-quality checks (which I audited by ear) from transcript sign-off (which escalates to a native reader).
+## Why this project
+
+David AI's public multilingual ASR benchmark ([`DAI-ASR-I18N`](https://github.com/withdavid-ai/dai-asr-i18n)) covers 21 languages—including several South Asian languages such as Bengali, Hindi, Marathi, Tamil, and Telugu—but does not currently include Nepali. I wanted to explore what public Nepali speech data exists and build a small quality evaluation pipeline for it. Working in my heritage language mirrors a realistic data-operations constraint: because I understand spoken Nepali conversationally but cannot read the script, the workflow separates audio-quality checks (which I audited by ear) from transcript sign-off (which escalates to a native reader).
 
 ## Where the data came from
 
@@ -16,7 +17,7 @@ I speak Nepali at home, though I do not read or write the script. After noticing
 - **Subset:** 25 clips, one per speaker. The sample was **stratified on purpose, not random**: 8 clips whose reference transcripts contain numerals and 17 that do not. This was done to test the numerals hypothesis in `findings.md`.
 - Full source notes are in [`SOURCES.md`](SOURCES.md).
 
-Only Nepali-only read speech was used. I originally planned to add Nepali-English recordings of my own to study code-switching, but dropped that, so the project does **not** test code-switching.
+Nepali-only read speech was used. Next time, I'd like to add Nepali-English recordings of my own to study code-switching.
 
 ## How the pipeline works
 
@@ -42,11 +43,12 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Note: steps 4-7 overwrite results files. The repository already contains the final
-reviewed data, so rerunning `quality_check.py` or `transcribe_clips.py` will reset the
-human review decisions.
+Note: The repository already contains the final data. Rerunning scripts overwrites files:
+`transcribe_clips.py` replaces the predictions (rerun steps 4-7 afterwards), and
+`make_review_queue.py` overwrites `review_queue.csv`, which holds the human review
+decisions, so back that file up first.
 
-### The metadata columns (`audio_metadata.csv`)
+## The metadata columns (`audio_metadata.csv`)
 
 | Column | Meaning |
 |---|---|
@@ -75,7 +77,7 @@ Automated, in `quality_check.py`:
 5. **Word Error Rate (WER)** = (substitutions + deletions + insertions) / words in the reference. Computed with an edit-distance algorithm that also yields the counts of each error type.
 6. **Character Error Rate (CER)**, the same calculation per character. Nepali endings attach to words, so a split or merged word makes WER harsh; CER is a second lens.
 7. A clip is flagged for review if WER > 0.30, or if the reference contains digits and the prediction contains none.
-8. Flagged clips get a review priority based on CER: High (> 0.60), Medium (> 0.30), Low.
+8. 8. Flagged clips get a review priority based on CER (for numeral clips, the lower of literal CER and CER against the unverified spelled-out reference; see Limitations): High (> 0.60), Medium (> 0.30), Low.
 
 **Text normalization** is applied to both sides before scoring: Unicode NFC, Devanagari digits converted to regular digits, punctuation (including the Nepali danda `।`) and invisible characters such as zero-width joiners removed, spacing collapsed. Normalization does *not* convert number words to digits or the reverse, which matters for the numerals finding.
 
@@ -111,20 +113,23 @@ Full detail and caveats are in `findings.md`. In brief, on 25 clips:
 - **The spelled-out numeral references were drafted by an AI assistant**, not verified by a native reader or confirmed by ear. Spellings may differ from standard Nepali orthography. Results that depend on them are provisional.
 - **WER is saturated** (near or above 1.0 on nearly every clip), so it cannot distinguish clips well; CER is more informative here.
 - **Thresholds are uncalibrated.** The 0.30 WER flag caught every clip, so on its own it does not separate good from bad with this ASR model.
-- **Error-type labels are overwritten by human labels** for reviewed clips, so counts in the error-category query understate automated flags. Auto and human labels should be separate columns.
+- **Priority tiering used unverified spelled-out CER for numeral clips.** Ranking numeral clips by the lower of literal and spelled-out CER demoted 6 numeral clips (5 from High to Medium, 1 from Medium to Low), leaving Low-priority numeral clip `00c25a5a0e` unreviewed.
+- **Error-type labels are overwritten by human labels** for reviewed clips: exactly two numeral clips (`00d614aa66`, `0061189667`) lost their `Formatting (numerals)` label to `Audio quality`, which is why the SQL count is 6 rather than 8. Auto and human labels should be separate columns.
 - **Automated error categories show only the dominant edit type per clip**, not every error.
-- **Length and numerals are not separated:** the short-vs-long comparison uses an arbitrary 3.5-second cut and may overlap with the numeral group.
-- Code-switching is part of the taxonomy and schema but has no data.
+- **Length and numerals are confounded:** 6 of the 8 numeral clips fall in the 3.5-second or longer group, and the 3.5-second cut is arbitrary.
+
+- No code-switching analysis was possible because no code-switched data was collected.
 
 ## What I would improve before scaling
 
 1. **Add native-reader review** with a second reviewer on a sample, to measure inter-reviewer agreement and to verify references and the numeral spellings.
-2. **Collect code-switched data** (with consent and a clear license) so the original question can be studied, ideally with Nepali-only clips recorded under the same conditions as a control.
-3. **Handle numbers in normalization:** convert number words and digits to one form on both sides before scoring, so formatting differences stop counting as recognition errors.
-4. **Compare several ASR models** and calibrate the flag thresholds against human labels, so the automated flag actually separates good clips from bad ones.
-5. **Sample properly:** random plus stratified draws, multiple clips per speaker to analyze speaker effects, and a larger n.
-6. **Store automated and human labels in separate columns,** and log reviewer, timestamp, and time spent per clip.
-7. **Replace the spreadsheet with proper review tooling** (audio playback beside the transcript, dropdown-only fields), and add schema validation at intake.
+2. **Prioritize review queues on literal CER until spelled-out references are verified**, so unverified normalization drafts cannot demote clips out of the top review tier.
+3. **Collect code-switched data** (with consent and a clear license) so the original question can be studied, ideally with Nepali-only clips recorded under the same conditions as a control.
+4. **Handle numbers in normalization:** convert number words and digits to one form on both sides before scoring, so formatting differences stop counting as recognition errors.
+5. **Compare several ASR models** and calibrate the flag thresholds against human labels, so the automated flag actually separates good clips from bad ones.
+6. **Sample properly:** random plus stratified draws, multiple clips per speaker to analyze speaker effects, and a larger n.
+7. **Store automated and human labels in separate columns,** and log reviewer, timestamp, and time spent per clip.
+8. **Replace the spreadsheet with proper review tooling** (audio playback beside the transcript, dropdown-only fields), and add schema validation at intake.
 
 ## Project structure
 
@@ -132,21 +137,26 @@ Full detail and caveats are in `findings.md`. In brief, on 25 clips:
 nepali-speech-quality/
 ├── data/
 │   ├── audio/                  # 25 FLAC clips
+│   ├── slr54_sample_raw.csv
 │   ├── audio_metadata.csv
 │   ├── numeral_references.csv  # AI-drafted spelled-out references (unverified)
 │   ├── quality_results.csv
 │   ├── review_queue.csv
-│   ├── reviewed_results.csv
+│   └── reviewed_results.csv
+├── tools/
+│   ├── inspect_results.py
+│   └── play_queue.py
 ├── download_sample.py
 ├── build_metadata.py
 ├── transcribe_clips.py
 ├── quality_check.py
 ├── make_review_queue.py
-├── play_queue.py
 ├── apply_review.py
 ├── load_db.py
 ├── analysis.sql
 ├── requirements.txt
+├── .gitignore
+├── LICENSE
 ├── SOURCES.md
 ├── README.md
 └── findings.md
@@ -154,7 +164,7 @@ nepali-speech-quality/
 
 ## Attribution
 
-Contains data from OpenSLR SLR54 (Google), used under CC BY-SA 4.0. If this repository is shared, the audio subset and files derived from it must carry the same license and attribution.
+Contains data from OpenSLR SLR54 (Google), used under CC BY-SA 4.0. This repository's audio subset and derived data files carry the same license and attribution.
 
 ## Licenses
 

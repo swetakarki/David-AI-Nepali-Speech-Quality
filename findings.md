@@ -24,7 +24,8 @@
 Notes on reading this table:
 - WER above 1.0 is possible because insertions count as errors. Nearly every clip is at or above 1.0, so WER is **saturated** and separates clips poorly here.
 - The automated flag (WER above 0.30) caught every clip, so with this ASR model it did not distinguish good from bad clips. The priority tiers (based on CER) were needed to order the review queue.
-- Error-category counts show only the dominant edit type per clip, so insertions appear in the totals (35) but not as a category. For human-reviewed clips, the human label replaced the automated one, so the "Formatting (numerals)" count (6) understates the 8 numeral clips that the automation flagged.
+- Error-category counts show only the dominant edit type per clip, so insertions appear in the totals (35) but not as a category. For human-reviewed clips, the human label replaced the automated one: exactly two numeral clips (`00d614aa66` and `0061189667`) lost their automated `Formatting (numerals)` label when labeled `Audio quality` during listening review, which is why the count is 6 rather than 8.
+- Priority ranking for numeral clips used the lower of literal CER and CER against the unverified spelled-out references. That demoted 6 numeral clips (5 from High to Medium, and 1 from Medium to Low), leaving Low-priority numeral clip `00c25a5a0e` outside the top-10 listening pass.
 - The 3 "Audio quality" labels and the 2 Rejects came from the listening-only review.
 - 0 Pass is accurate but should not be read as "all clips are bad": Pass requires a native-reader check, which did not happen.
 
@@ -46,11 +47,12 @@ Notes on reading this table:
 - **All 8 numeral clips** came back from the model with no digits at all; numbers were written as words. For example, the reference `तर श्री ५ बाट` came back as `तो रस्टी पाच बाटा`, and `४ ओभरमा १ सय ३२` as `च्यार अवर मा एक साई बतिस`.
 - **WER did not differ** between the groups (1.40 vs 1.41). It cannot show an effect when nearly every clip is already at or above 1.0.
 - **CER was much higher** for numeral clips on the literal reference (1.23 vs 0.38). Part of this is arithmetic: one digit is one character, while the spelled-out word is several.
+- **Sensitivity checks:** Excluding the 2 rejected clips (one of which is a numeral clip with cut-off audio), mean CER is 1.31 for numeral clips (n=7) vs 0.34 for non-numeral clips (n=16), and 0.68 against the spelled-out reference. Because one garbled outlier (`00a03a6d0a`, CER 3.0) pulls the means up, medians are also informative. Across all 25 clips, median CER for numeral clips is 1.16 literal and 0.46 spelled-out, vs 0.29 for non-numeral clips—making the remaining post-normalization gap smaller than the means suggest.
 
 ### Suggestive, not confirmed
 
-- Scoring numeral clips against a spelled-out reference lowered their average CER from 1.23 to 0.65, which is consistent with formatting explaining a large share of the gap. This depends entirely on spelled-out references that nobody on this project verified, so it should be treated as provisional.
-- The remaining gap (0.65 vs 0.38) could reflect real difficulty with numbers, spelling differences in the drafted references, or something else about these particular clips. The data cannot separate these explanations.
+- Scoring numeral clips against a spelled-out reference lowered their average CER from 1.23 to 0.65 (and median from 1.16 to 0.46), which is consistent with formatting explaining a large share of the gap. This depends entirely on spelled-out references that nobody on this project verified, so it should be treated as provisional.
+- The remaining gap (0.65 vs 0.38 mean; 0.46 vs 0.29 median) could reflect real difficulty with numbers, spelling differences in the drafted references, or something else about these particular clips. The data cannot separate these explanations.
 
 ### Not shown
 
@@ -64,7 +66,7 @@ Notes on reading this table:
 | Under 3.5 s | 10 | 1.33 | 0.54 |
 | 3.5 s or longer | 15 | 1.46 | 0.73 |
 
-Observed: slightly lower error on the shorter clips. The 3.5-second cut is arbitrary, the groups are small, and the numeral and non-numeral clips are not balanced across them, so no conclusion is drawn.
+Observed: slightly lower error on the shorter clips. However, the 3.5-second cut is arbitrary, the groups are small, and length is confounded with numerals: 6 of the 8 numeral clips fall in the 3.5 s or longer group. Among non-numeral clips alone, CER is 0.33 (3.5 s or longer, n=9) vs 0.43 (shorter, n=8), so the higher CER in the longer group appears to come from the numeral clips, and CER shows no length effect among the others. No conclusion is drawn about clip length.
 
 ## What this suggests operationally (interpretation)
 
@@ -79,10 +81,12 @@ Observed: slightly lower error on the shorter clips. The 3.5-second cut is arbit
 - Reference transcripts come from a public dataset and were assumed correct, not checked.
 - Human review was limited to 10 clips and to audio quality by a non-reader of Nepali.
 - Spelled-out numeral references are unverified AI drafts; 0 of 8 were confirmed by ear.
+- Review priority for numeral clips used the lower of literal and spelled-out CER, demoting 6 numeral clips before the spelled-out references were verified.
 
 ## Next steps
 
 1. Have a native Nepali reader verify the references and the spelled-out numerals, and review the remaining 15 queued clips.
-2. Normalize numbers on both sides and re-score, to measure the formatting effect directly.
-3. Re-run with larger samples, random plus stratified, and at least one additional ASR model.
-4. Collect consented, licensed Nepali-English recordings plus a Nepali-only control recorded under the same conditions, to actually test code-switching.
+2. Prioritize review queues on literal CER until spelled-out references are verified.
+3. Normalize numbers on both sides and re-score, to measure the formatting effect directly.
+4. Re-run with larger samples, random plus stratified draws, and at least one additional ASR model.
+5. Collect consented, licensed Nepali-English recordings plus a Nepali-only control recorded under the same conditions, to actually test code-switching.

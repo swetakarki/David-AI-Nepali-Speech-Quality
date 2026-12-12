@@ -13,7 +13,3 @@
 - **Modifications:** None to the audio. Metadata was added in audio_metadata.csv.
 - **Share-alike note:** Anything redistributed from this subset must keep
   the same CC BY-SA 4.0 license and attribution.
-
-## Self-recorded clips (to be added)
-- 5-10 Nepali-English conversational recordings made by the project author.
-- Speakers have consented; no third-party platform content is used.
