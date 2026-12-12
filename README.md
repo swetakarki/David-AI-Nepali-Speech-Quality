@@ -77,7 +77,7 @@ Automated, in `quality_check.py`:
 5. **Word Error Rate (WER)** = (substitutions + deletions + insertions) / words in the reference. Computed with an edit-distance algorithm that also yields the counts of each error type.
 6. **Character Error Rate (CER)**, the same calculation per character. Nepali endings attach to words, so a split or merged word makes WER harsh; CER is a second lens.
 7. A clip is flagged for review if WER > 0.30, or if the reference contains digits and the prediction contains none.
-8. 8. Flagged clips get a review priority based on CER (for numeral clips, the lower of literal CER and CER against the unverified spelled-out reference; see Limitations): High (> 0.60), Medium (> 0.30), Low.
+8. Flagged clips get a review priority based on CER (for numeral clips, the lower of literal CER and CER against the unverified spelled-out reference; see Limitations): High (> 0.60), Medium (> 0.30), Low.
 
 **Text normalization** is applied to both sides before scoring: Unicode NFC, Devanagari digits converted to regular digits, punctuation (including the Nepali danda `।`) and invisible characters such as zero-width joiners removed, spacing collapsed. Normalization does *not* convert number words to digits or the reverse, which matters for the numerals finding.
 
