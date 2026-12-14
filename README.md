@@ -2,7 +2,7 @@
 
 A small work sample for a Data Product Operations role. It takes raw Nepali audio, organizes it into a structured dataset, runs automated quality checks, routes flagged clips to a human review queue, and analyzes the results with SQL.
 
-The goal is to show operational thinking: how to turn an ambiguous data-quality problem into a repeatable workflow. It is a prototype on 25 clips, not a production system. Results are in [`findings.md`](findings.md).
+The goal is to show operational thinking: how to turn an ambiguous data-quality problem into a repeatable workflow. It is a prototype on 25 clips and the results are in [`findings.md`](findings.md).
 
 ## Why this project
 
@@ -122,14 +122,14 @@ Full detail and caveats are in `findings.md`. In brief, on 25 clips:
 
 ## What I would improve before scaling
 
-1. **Add native-reader review** with a second reviewer on a sample, to measure inter-reviewer agreement and to verify references and the numeral spellings.
+1. **Compare several ASR models** and calibrate the flag thresholds against human labels, so the automated flag actually separates good clips from bad ones.
 2. **Prioritize review queues on literal CER until spelled-out references are verified**, so unverified normalization drafts cannot demote clips out of the top review tier.
 3. **Collect code-switched data** (with consent and a clear license) so the original question can be studied, ideally with Nepali-only clips recorded under the same conditions as a control.
 4. **Handle numbers in normalization:** convert number words and digits to one form on both sides before scoring, so formatting differences stop counting as recognition errors.
-5. **Compare several ASR models** and calibrate the flag thresholds against human labels, so the automated flag actually separates good clips from bad ones.
-6. **Sample properly:** random plus stratified draws, multiple clips per speaker to analyze speaker effects, and a larger n.
-7. **Store automated and human labels in separate columns,** and log reviewer, timestamp, and time spent per clip.
-8. **Replace the spreadsheet with proper review tooling** (audio playback beside the transcript, dropdown-only fields), and add schema validation at intake.
+6.  **Add native-reader review** with a second reviewer on a sample, to measure inter-reviewer agreement and to verify references and the numeral spellings.
+7. **Sample properly:** random plus stratified draws, multiple clips per speaker to analyze speaker effects, and a larger n.
+8. **Store automated and human labels in separate columns,** and log reviewer, timestamp, and time spent per clip.
+9. **Replace the spreadsheet with proper review tooling** (audio playback beside the transcript, dropdown-only fields), and add schema validation at intake.
 
 ## Project structure
 
