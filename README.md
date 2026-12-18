@@ -1,6 +1,6 @@
 # Nepali Speech Data Quality Pipeline
 
-A small work sample for a Data Product Operations role. It takes raw Nepali audio, organizes it into a structured dataset, runs automated quality checks, routes flagged clips to a human review queue, and analyzes the results with SQL.
+A practical demonstration of a data collection, quality assurance, and evaluation workflow. It takes raw Nepali audio, organizes it into a structured dataset, runs automated quality checks, routes flagged clips to a human review queue, and analyzes the results with SQL.
 
 The goal is to show operational thinking: how to turn an ambiguous data-quality problem into a repeatable workflow. It is a prototype on 25 clips and the results are in [`findings.md`](findings.md).
 
